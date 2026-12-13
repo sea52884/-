@@ -23,7 +23,15 @@ import { cn } from './lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 
 // Initialize Gemini
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+// API 키가 없어도 화면은 뜨도록, 검토를 시작할 때 클라이언트를 만든다.
+let aiClient: GoogleGenAI | null = null;
+const getAi = () => {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error('GEMINI_API_KEY가 설정되지 않았습니다. .env 파일이나 AI Studio Secrets에 키를 넣어 주세요.');
+  }
+  aiClient ??= new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+  return aiClient;
+};
 
 interface ReviewResult {
   id: string;
@@ -281,7 +289,7 @@ ${text}
 
       setStatus('AI가 시험지를 검토하고 있습니다 (실시간 스트리밍 중)...');
       
-      const resultStream = await ai.models.generateContentStream({
+      const resultStream = await getAi().models.generateContentStream({
         model: "gemini-3.1-pro-preview",
         ...promptContent,
         config: {
